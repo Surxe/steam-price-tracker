@@ -26,6 +26,8 @@ from .storage import (
     AppInfoStore,
     JsonAlertStateStore,
     JsonAppInfoStore,
+    JsonPriceStore,
+    PriceStore,
 )
 from .tracker import PriceTracker
 
@@ -50,6 +52,8 @@ __all__ = [
     "EmailConfig",
     "AlertStateStore",
     "JsonAlertStateStore",
+    "PriceStore",
+    "JsonPriceStore",
     "PriceTracker",
     "PriceTrackerError",
     "SteamAPIError",

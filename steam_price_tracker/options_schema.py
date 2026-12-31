@@ -30,6 +30,17 @@ OPTIONS_SCHEMA = {
         "section": "Storage",
         "help": "JSON file recording the last date each app was emailed (email dedup).",
     },
+    "PRICES_PATH": {
+        "env": "STEAM_TRACKER_PRICES_PATH",
+        "arg": "--prices-path",
+        "type": str,
+        "default": "data/prices.json",
+        "section": "Storage",
+        "help": (
+            "JSON file with the latest fetched price of each app, keyed by app id. "
+            "Written on every run for other programs to read; not a price history."
+        ),
+    },
     "APPS_PATH": {
         "env": "STEAM_TRACKER_APPS_PATH",
         "arg": "--apps-path",

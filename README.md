@@ -2,9 +2,9 @@
 
 Fetches **US** pricing for Steam apps from Steam's storefront JSON endpoint and,
 on each run, emails an alert for any tracked app at or below its configured price
-threshold. Prices are checked live per run — no price history is kept; the only
-things stored are app metadata (product name) and the last-emailed date used to
-dedup alerts.
+threshold. Prices are checked live per run and no price history is kept; what is
+stored is app metadata (product name), the latest price of each app, and the
+last-emailed date used to dedup alerts.
 
 ## Design
 
@@ -14,7 +14,7 @@ The package is split into single-responsibility, injectable collaborators:
 | -------------- | --------------------------------------------------------------------- |
 | `models.py`    | `PriceOverview`, `AppInfo`, `SearchResult`, `PriceAlert` — domain data |
 | `client.py`    | `PriceSource` / `AppInfoSource` / `AppSearchSource` / `StoreFront` (ABCs) → `SteamStoreClient` |
-| `storage.py`   | `AppInfoStore` → `JsonAppInfoStore`, `AlertStateStore` → `JsonAlertStateStore` |
+| `storage.py`   | `AppInfoStore` → `JsonAppInfoStore`, `PriceStore` → `JsonPriceStore`, `AlertStateStore` → `JsonAlertStateStore` |
 | `tracker.py`   | `PriceTracker` — orchestrates source + metadata store, fires alerts    |
 | `alerts.py`    | `Alerter` (ABC) → `ConsoleAlerter` — alert delivery strategy           |
 | `search.py`    | search-by-name + Markdown/JSON rendering (CLI)                         |
@@ -38,6 +38,15 @@ time an app is priced, then never re-queried (staleness is acceptable).
 
 ```json
 { "2399830": { "name": "ARK: Survival Ascended", "fetched_at": "..." } }
+```
+
+**`data/prices.json`** — the latest price of each app (cents), keyed by app id, for
+other programs to read. Rewritten on every run; when a fetch fails, the app keeps
+its old entry and `fetched_at`.
+
+```json
+{ "2399830": { "name": "ARK: Survival Ascended", "final": 2249, "initial": 4499,
+               "discount_percent": 50, "final_formatted": "$22.49", "fetched_at": "..." } }
 ```
 
 **`data/alert_state.json`** — the last date (UTC) an alert email fired for each
@@ -134,6 +143,10 @@ them with:
 * **STEAM_TRACKER_ALERT_STATE_PATH** - JSON file recording the last date each app was emailed (email dedup).
   - Default: `"data/alert_state.json"`
   - Command line: `--alert-state-path`
+
+* **STEAM_TRACKER_PRICES_PATH** - JSON file with the latest fetched price of each app, keyed by app id. Written on every run for other programs to read; not a price history.
+  - Default: `"data/prices.json"`
+  - Command line: `--prices-path`
 
 * **STEAM_TRACKER_APPS_PATH** - JSON file of tracked apps and their optional USD alert thresholds, keyed by app id. Edited by the registry CLI.
   - Example: `"data/tracked_apps.json"`
