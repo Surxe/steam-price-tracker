@@ -22,7 +22,7 @@ from .alerts import (
     EphemeralAlertState,
 )
 from .models import PriceAlert, PriceOverview
-from .storage import JsonAlertStateStore, JsonAppInfoStore
+from .storage import JsonAlertStateStore, JsonAppInfoStore, JsonPriceStore
 from .tracker import PriceTracker
 
 
@@ -81,9 +81,11 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     results = tracker.update_many(app_ids)
+    infos = {app_id: tracker.info_store.get(app_id) for app_id in results}
+    names = {app_id: info.name if info else str(app_id) for app_id, info in infos.items()}
+    JsonPriceStore(options.prices_path).save_many(results, names)
     for app_id, price in sorted(results.items()):
-        info = tracker.info_store.get(app_id)
-        name = info.name if info else str(app_id)
+        name = names[app_id]
         if price.is_discounted:
             deal = (
                 f"{price.final_formatted} "

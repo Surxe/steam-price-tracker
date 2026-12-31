@@ -1,8 +1,8 @@
 """Orchestration: fetch current prices/metadata and fire alerts.
 
-Prices are used only to evaluate alert thresholds for this run — no price
-history is persisted. The only things stored are app metadata (fetched once)
-and the per-app last-emailed date used to dedup email alerts.
+The tracker uses prices only to evaluate alert thresholds for this run, and no
+price history is persisted. It stores app metadata (fetched once); the CLI saves
+the latest prices, and the email alerter the per-app last-emailed date.
 """
 from __future__ import annotations
 

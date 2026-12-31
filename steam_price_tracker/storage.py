@@ -1,12 +1,12 @@
-"""Persistence layer for app metadata and email-alert dedup state."""
+"""Persistence layer for app metadata, latest prices and email-alert dedup state."""
 from __future__ import annotations
 
 import json
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Optional
+from typing import Mapping, Optional
 
-from .models import AppInfo
+from .models import AppInfo, PriceOverview, _utcnow_iso
 
 
 class _JsonFile:
@@ -78,6 +78,58 @@ class JsonAppInfoStore(AppInfoStore):
     def save(self, info: AppInfo) -> None:
         raw = self._file.load()
         raw[str(info.app_id)] = info.to_dict()
+        self._file.write(raw)
+
+
+# --------------------------------------------------------------------------- #
+# Latest prices
+# --------------------------------------------------------------------------- #
+class PriceStore(ABC):
+    """Abstract store of the latest fetched price per app id (no history)."""
+
+    @abstractmethod
+    def save_many(
+        self, prices: Mapping[int, PriceOverview], names: Mapping[int, str]
+    ) -> None:
+        """Replace the entries of the apps in ``prices``; leave all others as they are."""
+
+
+class JsonPriceStore(PriceStore):
+    """Stores the latest prices in a single JSON file, keyed by app id.
+
+    An app whose fetch failed is simply not passed to :meth:`save_many`, so its
+    older entry stays, with the ``fetched_at`` of when it was still true.
+
+    File shape::
+
+        {"2399830": {"name": "ARK: Survival Ascended", "final": 2249,
+                     "initial": 4499, "discount_percent": 50,
+                     "final_formatted": "$22.49", "fetched_at": "..."}}
+    """
+
+    def __init__(self, path: str | Path = "data/prices.json") -> None:
+        self._file = _JsonFile(path)
+
+    @property
+    def path(self) -> Path:
+        return self._file.path
+
+    def save_many(
+        self, prices: Mapping[int, PriceOverview], names: Mapping[int, str]
+    ) -> None:
+        if not prices:
+            return
+        raw = self._file.load()
+        fetched_at = _utcnow_iso()
+        for app_id, price in prices.items():
+            raw[str(app_id)] = {
+                "name": names.get(app_id, str(app_id)),
+                "final": price.final,
+                "initial": price.initial,
+                "discount_percent": price.discount_percent,
+                "final_formatted": price.final_formatted,
+                "fetched_at": fetched_at,
+            }
         self._file.write(raw)
 
 
